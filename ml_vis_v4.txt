@@ -1,0 +1,37 @@
+//@@PART1
+// Qtenv visualization only (no effect on scheduling): last DL prediction and app type per CID
+static std::map<MacCid, double> visPredPct_;
+static std::map<MacCid, int> visAppType_;
+//@@PART2
+        if (direction_ == DL && getEnvir()->isGUI()) {
+            visPredPct_[cid] = predPct;
+            visAppType_[cid] = appType;
+        }
+//@@PART3
+    // Qtenv visualization only: show predicted % and actually allocated share under each UE icon (DL only)
+    if (direction_ == DL && getEnvir()->isGUI()) {
+        double totalGranted = 0.0;
+        for (auto& g : grantedBytes_)
+            totalGranted += g.second;
+        for (auto& g : grantedBytes_) {
+            MacNodeId visNodeId = MacCidToNodeId(g.first);
+            for (auto ueInfoVis : *binder_->getUeList()) {
+                if (ueInfoVis == nullptr || ueInfoVis->id != visNodeId || ueInfoVis->phy == nullptr)
+                    continue;
+                cModule* ueMod = ueInfoVis->phy;
+                while (ueMod->getParentModule() != nullptr && ueMod->getParentModule() != getSimulation()->getSystemModule())
+                    ueMod = ueMod->getParentModule();
+                int visApp = visAppType_.count(g.first) ? visAppType_[g.first] : UNKNOWN_APP;
+                double visPred = visPredPct_.count(g.first) ? visPredPct_[g.first] : -1.0;
+                const char* appName = (visApp == VOIP) ? "VoIP" : (visApp == CBR) ? "CBR" : (visApp == VOD) ? "VoD" : (visApp == GAMING) ? "Gaming" : "other";
+                double share = (totalGranted > 0.0) ? 100.0 * g.second / totalGranted : 0.0;
+                char visLabel[96];
+                if (visPred > 0.0)
+                    snprintf(visLabel, sizeof(visLabel), "%s pred=%.1f%% got=%.0f%% (%u B)", appName, visPred, share, g.second);
+                else
+                    snprintf(visLabel, sizeof(visLabel), "%s pred=PF got=%.0f%% (%u B)", appName, share, g.second);
+                ueMod->getDisplayString().setTagArg("t", 0, visLabel);
+                break;
+            }
+        }
+    }

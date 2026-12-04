@@ -1,0 +1,18 @@
+        // Qtenv visualization only (no effect on scheduling): show ML prediction under the UE icon, DL only
+        if (direction_ == DL && getEnvir()->isGUI()) {
+            for (auto ueInfoVis : *binder_->getUeList()) {
+                if (ueInfoVis == nullptr || ueInfoVis->id != nodeId || ueInfoVis->phy == nullptr)
+                    continue;
+                cModule* ueMod = ueInfoVis->phy;
+                while (ueMod->getParentModule() != nullptr && ueMod->getParentModule() != getSimulation()->getSystemModule())
+                    ueMod = ueMod->getParentModule();
+                const char* appName = (appType == VOIP) ? "VoIP" : (appType == CBR) ? "CBR" : (appType == VOD) ? "VoD" : (appType == GAMING) ? "Gaming" : "other";
+                char visLabel[64];
+                if (predPct > 0.0)
+                    snprintf(visLabel, sizeof(visLabel), "%s pred=%.1f%%", appName, predPct);
+                else
+                    snprintf(visLabel, sizeof(visLabel), "%s pred=PF", appName);
+                ueMod->getDisplayString().setTagArg("t", 0, visLabel);
+                break;
+            }
+        }
